@@ -1,6 +1,19 @@
 const fs=require('fs');
 const html=fs.readFileSync('app.html','utf8')
   .replace('<head>','<head><!-- Three.js license\n'+fs.readFileSync('THREE-LICENSE.txt','utf8')+'\n-->')
+  .replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover')
+  .replace('</style>','\n'+fs.readFileSync('touch.css','utf8')+'\n</style>')
+  .replace('mainIds=new Set([148238889,177584529,177584531,177584545,177584546])','mainIds=new Set([148238889,177584529,177584531])')
+  .replace('const neighborMats=',fs.readFileSync('extension-model.js','utf8')+'\n'+fs.readFileSync('solbygg-model.js','utf8')+'\nconst neighborMats=')
+  .replace('for(let [id,t,p] of buildings){let main=','for(let [id,t,p] of buildings){if(originalWingIds.has(id)){solbyggWing(id,p);continue}if(laterIds.has(id)){extensionBuilding(id,p);continue}let main=')
+  .replace('for(let id of [148238889,177584529]){let d=buildings.find','for(let id of []){let d=buildings.find')
+  .replace('for(let id of [148238889,177584529,177584531]){let p=buildings.find','for(let id of [177584531]){let p=buildings.find')
+  .replace('&&!(Math.abs(x)<17&&z>-50&&z<65))tree','&&!(Math.abs(x)<17&&z>-50&&z<65)&&!(x>-45&&x<60&&z>57&&z<94))tree')
+  .replace("ctx.fillStyle=mainIds.has(id)?'#a86b40':'#7c8982'","ctx.fillStyle=mainIds.has(id)?'#a86b40':solborgIds.has(id)?'#f0e6d3':kirkeIds.has(id)?'#cbc9bd':'#7c8982'")
+  .replace('<p>Two four-storey lamella blocks with partially recessed fifth floors; low commercial frontage completed in 1950. The complex was designed around a landscaped shared courtyard.</p>','<p>Solbygg is the original southern pair of residential wings (Agder allé 4A–J) and the commercial frontage, completed around 1950. The northern continuations are distinct later buildings: Solborg Borettslag (Frydenlundsveien 20A–D and Kongsgård allé 4A–B) and Kirkeveien 5 (1955). These have pale façades, different balcony detailing and pitched roofs.</p><p><b>Map key:</b> ochre = original Solbygg; ivory = Solborg; light grey = Kirkeveien 5.</p>')
+  .replace('function lock(){if(mode!==1)','function lock(){if(mode!==1&&!touchDevice)')
+  .replace('let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)', 'let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+(window.touchMotion?.y||0),side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+(window.touchMotion?.x||0)')
+  .replace('window.solbygg={scene,cam,reset,changeMode,get mode(){return mode},blocked,DATA};',fs.readFileSync('touch-controls.js','utf8')+'\nwindow.solbygg={scene,cam,reset,changeMode,get mode(){return mode},blocked,DATA,mainIds,solborgIds,kirkeIds};')
   .replace('new T.Vector3(12,1.7,101)','new T.Vector3(63,1.7,97)')
   .replace('yaw=.1;pitch=.035','yaw=-.64;pitch=.12')
   .replace('id="labels" type="checkbox" checked','id="labels" type="checkbox"')
@@ -12,3 +25,4 @@ const html=fs.readFileSync('app.html','utf8')
   .replace('/*LIBRARY*/',()=>fs.readFileSync('three.min.js','utf8'))
   .replace('/*DATA*/[]',()=>fs.readFileSync('site-data.json','utf8'));
 fs.writeFileSync('Solbygg_Kristiansand_3D.html',html);
+fs.writeFileSync('index.html',html);
