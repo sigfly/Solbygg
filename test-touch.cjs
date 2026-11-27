@@ -1,0 +1,24 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.cwd()+'/chrome-headless-shell-linux64/chrome-headless-shell',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
+  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,offline:true});
+  let errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
+  await page.goto('file://'+process.cwd()+'/index.html');await page.locator('#enter').tap();
+  assert(await page.locator('#joystick').isVisible());assert(await page.locator('#touch-controls').isVisible());
+  const session=await page.context().newCDPSession(page),r=await page.locator('#joystick').boundingBox(),cx=r.x+r.width/2,cy=r.y+r.height/2;
+  const start=await page.evaluate(()=>({p:solbygg.cam.position.toArray(),yaw,mode:solbygg.mode}));
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx,y:cy-35,id:1}]});
+  await page.waitForTimeout(800);const motion=await page.evaluate(()=>({x:touchMotion.x,y:touchMotion.y,position:solbygg.cam.position.toArray()}));assert(motion.y>.5);assert(Math.hypot(motion.position[0]-start.p[0],motion.position[2]-start.p[2])>.001);
+  await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx,y:cy-35,id:1},{x:280,y:400,id:2}]});
+  await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx,y:cy-35,id:1},{x:330,y:364,id:2}]});
+  await page.waitForTimeout(250);const look=await page.evaluate(()=>({yaw,pitch}));assert(Math.abs(look.yaw-start.yaw)>.02);
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>touchMotion.y),0);
+  await page.screenshot({path:'Solbygg_Phone.png'});
+  await page.locator('#mode').tap();assert.equal(await page.evaluate(()=>solbygg.mode),1);assert(await page.locator('#zoomIn').isVisible());await page.locator('#zoomIn').tap();
+  await page.locator('#mode').tap();assert.equal(await page.evaluate(()=>solbygg.mode),2);assert(await page.locator('#touch-flight').isVisible());
+  await page.locator('#mode').tap();assert.equal(await page.evaluate(()=>solbygg.mode),0);
+  assert.deepEqual(await page.evaluate(()=>[...solbygg.mainIds]),[148238889,177584529,177584531]);assert.deepEqual(await page.evaluate(()=>[...solbygg.solborgIds]),[177584545,686482470]);
+  await page.setViewportSize({width:1024,height:768});await page.waitForTimeout(600);await page.screenshot({path:'Solbygg_Tablet.png'});
+  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);console.log({start,motion,look,errors,requests});await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
